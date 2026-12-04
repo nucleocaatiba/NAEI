@@ -1,11 +1,4 @@
-
-/* ========================================
-   PRONTUÁRIO - NAEI
-======================================== */
-
-// ========================================
-// ELEMENTOS
-// ========================================
+// prontuario.js
 
 const userName = document.getElementById("user-name");
 const userRole = document.getElementById("user-role");
