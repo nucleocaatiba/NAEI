@@ -1,11 +1,4 @@
-// ========================================
-// DASHBOARD - NAEI
-// ========================================
-
-
-// ========================================
-// ELEMENTOS DA PÁGINA
-// ========================================
+// dashboard.js
 
 const studentsGrid = document.getElementById("students-grid");
 const searchInput = document.getElementById("search-student");
