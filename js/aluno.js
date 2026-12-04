@@ -1,85 +1,82 @@
-// aluno.js
 
-const newStudentSection =
-    document.getElementById("new-student-section");
+// ========================================
+// ELEMENTOS
+// ========================================
 
-const studentSection =
-    document.getElementById("student-section");
+const newStudentSection = document.getElementById("new-student-section");
+const studentSection = document.getElementById("student-section");
 
-const userName =
-    document.getElementById("user-name");
+const userName = document.getElementById("user-name");
+const userRole = document.getElementById("user-role");
+const logoutButton = document.getElementById("logout-btn");
 
-const userRole =
-    document.getElementById("user-role");
+const form = document.getElementById("student-form");
+const fullNameInput = document.getElementById("full-name");
+const birthDateInput = document.getElementById("birth-date");
+const diagnosisInput = document.getElementById("diagnosis");
+const diagnosisLevelInput = document.getElementById("diagnosis-level");
+const notesInput = document.getElementById("student-notes");
+const message = document.getElementById("form-message");
+const saveButton = document.getElementById("save-student");
 
-const logoutButton =
-    document.getElementById("logout-btn");
+const studentName = document.getElementById("student-name");
+const studentDiagnosis = document.getElementById("student-diagnosis");
+const studentBirth = document.getElementById("student-birth");
 
+const profileName = document.getElementById("profile-name");
+const profileBirth = document.getElementById("profile-birth");
+const studentAvatar = document.getElementById("student-avatar");
 
-// Cadastro
-const form =
-    document.getElementById("student-form");
+const recordsList = document.getElementById("records-list");
+const newRecordButton = document.getElementById("new-record-btn");
+const exportPdfButton = document.getElementById("export-pdf-btn");
+const printStudentName = document.getElementById("print-student-name");
 
-const fullNameInput =
-    document.getElementById("full-name");
-
-const birthDateInput =
-    document.getElementById("birth-date");
-
-const diagnosisInput =
-    document.getElementById("diagnosis");
-
-const diagnosisLevelInput =
-    document.getElementById("diagnosis-level");
-
-const notesInput =
-    document.getElementById("student-notes");
-
-const message =
-    document.getElementById("form-message");
-
-const saveButton =
-    document.getElementById("save-student");
-
-
-// Ficha
-const studentName =
-    document.getElementById("student-name");
-
-const studentDiagnosis =
-    document.getElementById("student-diagnosis");
-
-const studentBirth =
-    document.getElementById("student-birth");
-
-const profileName =
-    document.getElementById("profile-name");
-
-const profileBirth =
-    document.getElementById("profile-birth");
-
-const studentAvatar =
-    document.getElementById("student-avatar");
-
-const diagnosesList =
-    document.getElementById("diagnoses-list");
-
-const recordsList =
-    document.getElementById("records-list");
-
-const newRecordButton =
-    document.getElementById("new-record-btn");
+const studentId = new URLSearchParams(window.location.search).get("id");
 
 
 // ========================================
-// ID DO ALUNO
+// CORES DAS ESPECIALIDADES
 // ========================================
 
-const urlParams =
-    new URLSearchParams(window.location.search);
+function normalizeProfession(value) {
+    return String(value || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+}
 
-const studentId =
-    urlParams.get("id");
+function getProfessionClass(profession) {
+
+    const p = normalizeProfession(profession);
+
+    if (p.includes("neuropsicopedagog"))
+        return "profession-neuropsicopedagogo";
+
+    if (p.includes("psicopedagog"))
+        return "profession-psicopedagogo";
+
+    if (p.includes("neuropsicolog"))
+        return "profession-neuropsicologo";
+
+    if (p.includes("psicolog"))
+        return "profession-psicologo";
+
+    if (p.includes("fono"))
+        return "profession-fonoaudiologo";
+
+    if (p.includes("musical"))
+        return "profession-musicalizador";
+
+    if (p.includes("assistente social") || p.includes("servico social"))
+        return "profession-assistente-social";
+
+    if (p.includes("psicomotric"))
+        return "profession-psicomotricista";
+
+    return "profession-default";
+}
 
 
 // ========================================
@@ -88,46 +85,43 @@ const studentId =
 
 async function init() {
 
-    const {
-        data: { user },
-        error
-    } = await supabaseClient.auth.getUser();
+    try {
 
+        const {
+            data: { user },
+            error
+        } = await supabaseClient.auth.getUser();
 
-    if (error || !user) {
+        if (error || !user) {
+            window.location.href = "index.html";
+            return;
+        }
 
-        window.location.href =
-            "index.html";
+        await loadProfile(user.id);
 
-        return;
+        if (studentId) {
+
+            newStudentSection.style.display = "none";
+            studentSection.style.display = "block";
+
+            await loadStudent();
+
+        } else {
+
+            newStudentSection.style.display = "block";
+            studentSection.style.display = "none";
+
+        }
+
+    } catch (error) {
+
+        console.error("Erro ao iniciar página:", error);
+
+        if (studentSection) {
+            studentSection.innerHTML =
+                '<div class="empty-message">Não foi possível carregar esta página.</div>';
+        }
     }
-
-
-    await loadProfile(user.id);
-
-
-    // Se existe ID, estamos vendo um aluno
-    if (studentId) {
-
-        newStudentSection.style.display =
-            "none";
-
-        studentSection.style.display =
-            "block";
-
-        await loadStudent();
-
-        return;
-    }
-
-
-    // Caso contrário, é cadastro
-    newStudentSection.style.display =
-        "block";
-
-    studentSection.style.display =
-        "none";
-
 }
 
 
@@ -137,48 +131,33 @@ async function init() {
 
 async function loadProfile(userId) {
 
-    const { data, error } =
-        await supabaseClient
-            .from("profiles")
-            .select(
-                "full_name, profession"
-            )
-            .eq("id", userId)
-            .single();
-
+    const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("full_name, profession")
+        .eq("id", userId)
+        .single();
 
     if (error) {
 
-        console.error(
-            "Erro ao carregar perfil:",
-            error
-        );
+        console.error("Erro ao carregar perfil:", error);
 
-        userName.textContent =
-            "Profissional";
-
-        userRole.textContent =
-            "";
+        userName.textContent = "Profissional";
+        userRole.textContent = "";
 
         return;
     }
 
-
-    userName.textContent =
-        data.full_name;
-
-    userRole.textContent =
-        data.profession;
-
+    userName.textContent = data.full_name || "Profissional";
+    userRole.textContent = data.profession || "";
 }
 
 
-
- // ========================================
- // CADASTRAR ALUNO
- // ========================================
+// ========================================
+// CADASTRAR ALUNO
+// ========================================
 
 form.addEventListener("submit", async function(event) {
+
     event.preventDefault();
     clearMessage();
 
@@ -197,7 +176,7 @@ form.addEventListener("submit", async function(event) {
     saveButton.textContent = "Salvando...";
 
     try {
-        // Verifica se o usuário está autenticado
+
         const {
             data: { user },
             error: authError
@@ -207,7 +186,6 @@ form.addEventListener("submit", async function(event) {
             throw new Error("Sua sessão expirou. Faça login novamente.");
         }
 
-        // Cadastra o aluno com o diagnóstico digitado
         const { data: student, error: studentError } =
             await supabaseClient
                 .from("students")
@@ -222,200 +200,170 @@ form.addEventListener("submit", async function(event) {
                 .single();
 
         if (studentError) {
-            console.error("Erro ao cadastrar aluno:", studentError);
-            throw new Error(
-                "Não foi possível cadastrar o aluno: " +
-                studentError.message
-            );
+            throw new Error(studentError.message);
         }
 
         showMessage("Aluno cadastrado com sucesso!", "success");
 
-        setTimeout(function() {
+        setTimeout(() => {
             window.location.href = `aluno.html?id=${student.id}`;
         }, 700);
 
     } catch (error) {
+
         console.error("Erro no cadastro:", error);
 
         showMessage(
-            error.message || "Ocorreu um erro ao salvar o aluno.",
+            error.message || "Erro ao salvar aluno.",
             "error"
         );
 
     } finally {
+
         saveButton.disabled = false;
         saveButton.textContent = "Salvar aluno";
+
     }
+
 });
 
 
 // ========================================
-// CARREGAR FICHA DO ALUNO
+// CARREGAR FICHA
 // ========================================
 
 async function loadStudent() {
 
-    const {
-        data: student,
-        error
-    } = await supabaseClient
+    const { data: student, error } = await supabaseClient
         .from("students")
         .select(`
             id,
             full_name,
             birth_date,
+            diagnosis,
+            diagnosis_level,
             notes
         `)
         .eq("id", studentId)
         .single();
 
-
     if (error || !student) {
 
-        console.error(
-            "Erro ao carregar aluno:",
-            error
-        );
+        console.error("Erro ao carregar aluno:", error);
 
-        studentName.textContent =
-            "Aluno não encontrado";
+        studentName.textContent = "Aluno não encontrado";
+        studentBirth.textContent = "";
+        studentDiagnosis.textContent = "";
 
-        studentBirth.textContent =
-            "";
+        recordsList.innerHTML =
+            '<div class="empty-message">Não foi possível localizar esse aluno.</div>';
 
         return;
     }
 
+    document.title = `${student.full_name} - NAEI`;
 
-    document.title =
-        `${student.full_name} - NAEI`;
+    studentName.textContent = student.full_name;
+    profileName.textContent = student.full_name;
+    printStudentName.textContent = student.full_name;
 
+    const birthAndAge = buildBirthAndAge(student.birth_date);
 
-    studentName.textContent =
-        student.full_name;
+    studentBirth.textContent = birthAndAge;
+    profileBirth.textContent = birthAndAge;
 
+    const diagnosis = [
+        student.diagnosis,
+        student.diagnosis_level
+    ].filter(Boolean).join(" — ");
 
-    profileName.textContent =
-        student.full_name;
+    studentDiagnosis.textContent =
+        diagnosis || "Diagnóstico não informado";
 
-
-    const birth =
-        formatDate(student.birth_date);
-
-
-    studentBirth.textContent =
-        birth ?
-        `Nascimento: ${birth}` :
-        "Data de nascimento não informada";
-
-
-    profileBirth.textContent =
-        birth ?
-        `Nascimento: ${birth}` :
-        "Data de nascimento não informada";
-
+    if (!diagnosis) {
+        studentDiagnosis.classList.add("diagnosis-not-informed");
+    }
 
     studentAvatar.textContent =
-        student.full_name
-            .trim()
-            .charAt(0)
-            .toUpperCase();
-
-
-    await loadStudentDiagnoses();
+        student.full_name.trim().charAt(0).toUpperCase();
 
     await loadRecords();
-
 }
 
 
 // ========================================
-// DIAGNÓSTICO DO ALUNO
+// CALCULAR IDADE
 // ========================================
 
-async function loadStudentDiagnoses() {
+function buildBirthAndAge(dateString) {
 
-    const {
-        data,
-        error
-    } = await supabaseClient
-        .from("student_diagnoses")
-        .select(`
-            id,
-            level,
-            notes,
-            diagnoses (
-                name,
-                description
-            )
-        `)
-        .eq(
-            "student_id",
-            studentId
-        );
-
-
-    if (error) {
-
-        console.error(
-            "Erro ao carregar diagnóstico:",
-            error
-        );
-
-        studentDiagnosis.textContent =
-            "";
-
-        return;
+    if (!dateString) {
+        return "Data de nascimento não informada";
     }
 
+    const birth = parseLocalDate(dateString);
 
-    // Se o aluno não tiver diagnóstico,
-    // não mostra nada abaixo do nome.
-
-    if (!data || data.length === 0) {
-
-        studentDiagnosis.textContent =
-            "";
-
-        return;
+    if (!birth) {
+        return "Data de nascimento não informada";
     }
 
+    const today = new Date();
 
-    // Pega o primeiro diagnóstico
-    const diagnosis =
-        data[0];
+    let years = today.getFullYear() - birth.getFullYear();
+    let months = today.getMonth() - birth.getMonth();
 
+    if (today.getDate() < birth.getDate()) {
+        months--;
+    }
 
-    const name =
-        diagnosis.diagnoses?.name ||
-        "";
+    if (months < 0) {
+        years--;
+        months += 12;
+    }
 
+    let age;
 
-    const level =
-        diagnosis.level ||
-        "";
+    if (years > 0) {
 
-
-    // Monta o texto
-    if (name && level) {
-
-        studentDiagnosis.textContent =
-            `${name} — ${level}`;
-
-    } else if (name) {
-
-        studentDiagnosis.textContent =
-            name;
+        age = `${years} ${years === 1 ? "ano" : "anos"}`;
 
     } else {
 
-        studentDiagnosis.textContent =
-            "";
+        const totalMonths = Math.max(
+            0,
+            (today.getFullYear() - birth.getFullYear()) * 12 +
+            today.getMonth() - birth.getMonth() -
+            (today.getDate() < birth.getDate() ? 1 : 0)
+        );
 
+        age = `${totalMonths} ${totalMonths === 1 ? "mês" : "meses"}`;
     }
 
+    return `Nascimento: ${formatDate(dateString)} • Idade: ${age}`;
 }
+
+function parseLocalDate(value) {
+
+    const parts = String(value).split("-").map(Number);
+
+    if (parts.length !== 3 || parts.some(Number.isNaN)) {
+        return null;
+    }
+
+    const date = new Date(parts[0], parts[1] - 1, parts[2]);
+
+    if (
+        date.getFullYear() !== parts[0] ||
+        date.getMonth() !== parts[1] - 1 ||
+        date.getDate() !== parts[2] ||
+        date > new Date()
+    ) {
+        return null;
+    }
+
+    return date;
+}
+
 
 // ========================================
 // CARREGAR PRONTUÁRIOS
@@ -423,203 +371,106 @@ async function loadStudentDiagnoses() {
 
 async function loadRecords() {
 
-    recordsList.innerHTML = `
-        <div class="loading-message">
-            Carregando histórico...
-        </div>
-    `;
+    recordsList.innerHTML =
+        '<div class="loading-message">Carregando histórico...</div>';
 
-
-    const {
-        data,
-        error
-    } = await supabaseClient
+    const { data, error } = await supabaseClient
         .from("records")
         .select(`
             id,
             attendance_date,
-            type,
             content,
-            observations,
-            recommendations,
             professional_id,
             profiles (
                 full_name,
                 profession
             )
         `)
-        .eq(
-            "student_id",
-            studentId
-        )
-        .order(
-            "attendance_date",
-            {
-                ascending: false
-            }
-        );
-
+        .eq("student_id", studentId)
+        .order("attendance_date", { ascending: false });
 
     if (error) {
 
-        console.error(
-            "Erro ao carregar prontuários:",
-            error
-        );
+        console.error("Erro ao carregar prontuários:", error);
 
-        recordsList.innerHTML = `
-            <div class="empty-message">
-                Não foi possível carregar o histórico.
-            </div>
-        `;
+        recordsList.innerHTML =
+            '<div class="empty-message">Não foi possível carregar o histórico.</div>';
 
         return;
     }
-
 
     if (!data || data.length === 0) {
 
-        recordsList.innerHTML = `
-            <div class="empty-message">
-                Ainda não existem atendimentos registrados.
-            </div>
-        `;
+        recordsList.innerHTML =
+            '<div class="empty-message">Ainda não existem atendimentos registrados.</div>';
 
         return;
     }
 
-
     recordsList.innerHTML = "";
-
 
     data.forEach(record => {
 
-        const card =
-            document.createElement("article");
+        const profession = record.profiles?.profession || "";
+
+        const card = document.createElement("article");
 
         card.className =
-            "record-card";
+            `record-card ${getProfessionClass(profession)}`;
 
+        const header = document.createElement("div");
+        header.className = "record-header";
 
-        const professional =
-            record.profiles?.full_name ||
-            "Profissional";
+        const dateBlock = document.createElement("div");
 
+        const date = document.createElement("div");
+        date.className = "record-date";
+        date.textContent = formatDate(record.attendance_date);
 
-        const profession =
-            record.profiles?.profession ||
-            "";
+        const title = document.createElement("h3");
+        title.textContent = "Registro de atendimento";
 
+        dateBlock.append(date, title);
 
-        const date =
-            formatDate(
-                record.attendance_date
-            );
+        const professionalBlock = document.createElement("div");
+        professionalBlock.className = "record-professional";
 
+        const professionalName = document.createElement("strong");
+        professionalName.textContent =
+            record.profiles?.full_name || "Profissional";
 
-        card.innerHTML = `
+        const professionLabel = document.createElement("span");
+        professionLabel.className = "profession-label";
+        professionLabel.textContent =
+            profession || "Especialidade não informada";
 
-            <div class="record-header">
+        professionalBlock.append(
+            professionalName,
+            professionLabel
+        );
 
-                <div>
+        header.append(dateBlock, professionalBlock);
 
-                    <div class="record-date">
-                        ${date}
-                    </div>
+        const content = document.createElement("div");
+        content.className = "record-content";
 
-                    <h3>
-                        ${
-                            escapeHtml(
-                                record.type ||
-                                "Atendimento"
-                            )
-                        }
-                    </h3>
+        const field = document.createElement("div");
+        field.className = "record-field";
 
-                </div>
+        const fieldTitle = document.createElement("strong");
+        fieldTitle.textContent = "Registro";
 
-                <div class="record-professional">
+        const paragraph = document.createElement("p");
+        paragraph.textContent = record.content || "";
 
-                    <strong>
-                        ${escapeHtml(professional)}
-                    </strong>
+        field.append(fieldTitle, paragraph);
+        content.appendChild(field);
 
-                    <span>
-                        ${escapeHtml(profession)}
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <div class="record-content">
-
-                <div class="record-field">
-
-                    <strong>
-                        Registro
-                    </strong>
-
-                    <p>
-                        ${escapeHtml(
-                            record.content || ""
-                        )}
-                    </p>
-
-                </div>
-
-
-                ${
-                    record.observations
-                    ? `
-                    <div class="record-field">
-
-                        <strong>
-                            Observações
-                        </strong>
-
-                        <p>
-                            ${escapeHtml(
-                                record.observations
-                            )}
-                        </p>
-
-                    </div>
-                    `
-                    : ""
-                }
-
-
-                ${
-                    record.recommendations
-                    ? `
-                    <div class="record-field">
-
-                        <strong>
-                            Recomendações
-                        </strong>
-
-                        <p>
-                            ${escapeHtml(
-                                record.recommendations
-                            )}
-                        </p>
-
-                    </div>
-                    `
-                    : ""
-                }
-
-            </div>
-
-        `;
-
+        card.append(header, content);
 
         recordsList.appendChild(card);
 
     });
-
 }
 
 
@@ -629,15 +480,27 @@ async function loadRecords() {
 
 if (newRecordButton) {
 
-    newRecordButton.addEventListener(
-        "click",
-        function() {
+    newRecordButton.addEventListener("click", function() {
 
-            window.location.href =
-                `prontuario.html?student_id=${studentId}`;
+        window.location.href =
+            `prontuario.html?student_id=${encodeURIComponent(studentId)}`;
 
-        }
-    );
+    });
+
+}
+
+
+// ========================================
+// EXPORTAR PDF
+// ========================================
+
+if (exportPdfButton) {
+
+    exportPdfButton.addEventListener("click", function() {
+
+        window.print();
+
+    });
 
 }
 
@@ -646,30 +509,26 @@ if (newRecordButton) {
 // LOGOUT
 // ========================================
 
-logoutButton.addEventListener(
-    "click",
-    async function() {
+if (logoutButton) {
+
+    logoutButton.addEventListener("click", async function() {
 
         const { error } =
             await supabaseClient.auth.signOut();
 
-
         if (error) {
 
-            console.error(
-                "Erro ao sair:",
-                error
-            );
+            console.error("Erro ao sair:", error);
+            alert("Não foi possível sair do sistema.");
 
             return;
         }
 
+        window.location.href = "index.html";
 
-        window.location.href =
-            "index.html";
+    });
 
-    }
-);
+}
 
 
 // ========================================
@@ -677,24 +536,13 @@ logoutButton.addEventListener(
 // ========================================
 
 function showMessage(text, type) {
-
-    message.textContent =
-        text;
-
-    message.className =
-        `form-message ${type}`;
-
+    message.textContent = text;
+    message.className = `form-message ${type}`;
 }
 
-
 function clearMessage() {
-
-    message.textContent =
-        "";
-
-    message.className =
-        "form-message";
-
+    message.textContent = "";
+    message.className = "form-message";
 }
 
 
@@ -702,41 +550,15 @@ function clearMessage() {
 // FORMATAR DATA
 // ========================================
 
-function formatDate(date) {
+function formatDate(value) {
 
-    if (!date) {
-        return "";
-    }
+    if (!value) return "";
 
+    const parts = String(value).split("-");
 
-    const parts =
-        date.split("-");
-
-
-    if (parts.length !== 3) {
-        return date;
-    }
-
+    if (parts.length !== 3) return value;
 
     return `${parts[2]}/${parts[1]}/${parts[0]}`;
-
-}
-
-
-// ========================================
-// SEGURANÇA
-// ========================================
-
-function escapeHtml(text) {
-
-    const div =
-        document.createElement("div");
-
-    div.textContent =
-        text ?? "";
-
-    return div.innerHTML;
-
 }
 
 
